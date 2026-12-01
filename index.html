@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script data-goatcounter="https://07713.goatcounter.com/count"
-        async src="//gc.zgo.at/count.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Open Road</title>
@@ -96,6 +94,19 @@
       </div>
     </div>
   </section>
+
+  <div id="pw" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+    <form id="pwForm" autocomplete="off">
+      <h3 id="pwTitle">Admin password</h3>
+      <p>This name is reserved. Type the password to use it.</p>
+      <input id="pwInput" type="password" maxlength="64" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Password">
+      <div class="actions">
+        <button type="submit">Continue</button>
+        <button type="button" class="ghost" id="pwCancel">Cancel</button>
+      </div>
+      <div id="pwMsg" role="status"></div>
+    </form>
+  </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="online.js"></script>

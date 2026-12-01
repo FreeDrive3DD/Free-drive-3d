@@ -1,9 +1,10 @@
-/* Open Road online: names, shared free roam and map markers.
+/* Open Road online: names, shared free roam, map markers, admin and the secret car.
    Uses Supabase over plain web requests (no extra libraries). */
 (() => {
 'use strict';
 const URL_BASE = 'https://etresgxxkcdjncuyeyza.supabase.co';
 const KEY = 'sb_publishable_VpE_TZBd4_6FWzZJjwIHCA_YlrNXaxc';
+const ADMIN_NAME = 'ollie123'; // typing this name asks for the admin password
 const SYNC_MS = 500;      // how often your position is sent and everyone else's is fetched
 const LOBBY_MS = 4000;    // keep-alive while you choose your car
 const TAG_DIST = 500;     // name tags show on cars closer than this (metres)
@@ -14,6 +15,7 @@ const $ = id => document.getElementById(id);
 let A = null, session = null, sessionP = null;
 let want = null, me = null, lostName = '';
 let inWorld = false, busy = false, fails = 0, syncT = 0, lobbyT = 0, toastT = 0;
+let perks = { admin: false, super: false }, perksCb = null;
 const remotes = {};       // lower-case name -> other player
 
 // ---------- sign-in (anonymous, no account needed) ----------
@@ -59,6 +61,16 @@ function rpc(name, args) {
   }));
 }
 
+// ---------- perks: admin and the secret car ----------
+function setPerks(p, announce) {
+  const had = perks.super;
+  perks = { admin: !!(p && p.admin), super: !!(p && p.super) };
+  if (announce && perks.super && !had && !perks.admin) toast('You were given the super car! It is on the car screen next time you choose a car.');
+  updateAdminUI();
+  if (perksCb) perksCb(perks);
+}
+const refreshPerks = () => rpc('my_perks').then(p => setPerks(p || {}, false));
+
 // ---------- what we send about you ----------
 const fin = (v, m, d) => { v = +v; return isFinite(v) ? Math.max(-m, Math.min(m, Math.round(v * d) / d)) : 0; };
 function myState() {
@@ -72,14 +84,43 @@ function myState() {
 const LOBBY_STATE = { p_x: 0, p_y: LOBBY_Y, p_z: 0, p_yaw: 0, p_vx: 0, p_vz: 0 };
 const claimRaw = (name, car, col, st) => rpc('claim_name', { p_name: name, p_car: car, p_col: col, p_x: st.p_x, p_y: st.p_y, p_z: st.p_z, p_yaw: st.p_yaw });
 const claimMsg = r => r === 'taken' ? 'That name is taken. Try another one.'
+  : r === 'reserved' ? 'That name is reserved. Try another one.'
   : r === 'full' ? 'The server is full (20 players). Try again later.'
   : r === 'bad' ? 'Names need 3 to 12 letters or numbers.'
   : 'Sign-in problem. Reload the page and try again.';
 
+// ---------- the admin password pop-up ----------
+function askPassword() {
+  return new Promise((resolve, reject) => {
+    const box = $('pw'), form = $('pwForm'), input = $('pwInput'), cancel = $('pwCancel'), msg = $('pwMsg');
+    if (!box || !form || !input || !cancel) { reject(userError('The password window is missing from index.html.')); return; }
+    msg.textContent = ''; msg.className = ''; input.value = '';
+    box.classList.remove('hidden'); setTimeout(() => input.focus(), 50);
+    const done = (fn, v) => {
+      box.classList.add('hidden'); input.value = '';
+      form.removeEventListener('submit', onSubmit); cancel.removeEventListener('click', onCancel); fn(v);
+    };
+    const onSubmit = e => {
+      e.preventDefault();
+      if (!input.value) { msg.textContent = 'Type the password.'; msg.className = 'err'; return; }
+      done(resolve, input.value);
+    };
+    const onCancel = () => done(reject, userError('Password cancelled. Pick another name.'));
+    form.addEventListener('submit', onSubmit); cancel.addEventListener('click', onCancel);
+  });
+}
+function adminLogin() {
+  return askPassword().then(pw => rpc('admin_login', { p_password: pw })).then(r => {
+    if (r === 'ok') return;
+    throw userError(r === 'wrong' ? 'Wrong password.' : r === 'locked' ? 'Too many wrong tries. Wait 10 minutes.' : 'Could not check the password. Reload the page and try again.');
+  });
+}
+
 // ---------- joining and leaving ----------
 function stopTimers() { clearInterval(syncT); clearInterval(lobbyT); syncT = lobbyT = 0; }
 function claim(name) { // the name screen: reserve the name straight away
-  return claimRaw(name, 0, 0, LOBBY_STATE).then(r => {
+  const pre = name.toLowerCase() === ADMIN_NAME ? adminLogin() : Promise.resolve();
+  return pre.then(() => claimRaw(name, 0, 0, LOBBY_STATE)).then(r => {
     if (r !== 'ok') throw userError(claimMsg(r));
     want = name; lostName = '';
     stopTimers(); lobbyT = setInterval(lobbyBeat, LOBBY_MS);
@@ -89,6 +130,7 @@ function lobbyBeat() { // keeps your name reserved while you choose a car
   if (!want || inWorld) return;
   const name = want;
   rpc('sync', LOBBY_STATE).then(res => {
+    if (res && res.super && !perks.super) setPerks({ admin: perks.admin, super: true }, true);
     if (res && res.me === false && want === name) {
       claimRaw(name, 0, 0, LOBBY_STATE).then(r => { if (r !== 'ok' && want === name) { lostName = name; want = null; } });
     }
@@ -104,14 +146,14 @@ function enter(car, col) { // called when free roam starts
   claimRaw(name, car, col, myState()).then(r => {
     if (want !== name) return;
     if (r !== 'ok') { want = null; toast(claimMsg(r) + ' Playing offline. Press Back to try again.'); return; }
-    me = { name, car, col }; inWorld = true; fails = 0; showChip();
+    me = { name, car, col }; inWorld = true; fails = 0; showChip(); updateAdminUI();
     syncT = setInterval(syncOnce, SYNC_MS);
   }).catch(e => { want = null; toast('Could not join the online players (' + e.message + '). Playing offline.'); });
 }
 function leave() {
   const had = want || inWorld;
   stopTimers(); clearRemotes(); hideChip();
-  want = null; me = null; inWorld = false; lostName = '';
+  want = null; me = null; inWorld = false; lostName = ''; updateAdminUI();
   if (had && session) {
     try {
       fetch(URL_BASE + '/rest/v1/rpc/leave', { method: 'POST', keepalive: true,
@@ -128,6 +170,7 @@ function syncOnce() {
   rpc('sync', myState()).then(res => {
     busy = false; fails = 0;
     if (!inWorld) return;
+    if (res && res.super && !perks.super) setPerks({ admin: perks.admin, super: true }, true);
     if (res && res.me === false) { reclaim(); return; }
     applyPlayers((res && res.players) || []);
   }).catch(() => { busy = false; fails++; updateChip(); });
@@ -223,6 +266,45 @@ function drawMap(g, X, Z, u, big, W) {
   g.restore();
 }
 
+// ---------- the admin panel (only appears for the admin, in free roam) ----------
+function giveCar(name) {
+  const msg = $('giveMsg');
+  if (!NAME_RE.test(name)) { msg.textContent = 'Type a name: 3 to 12 letters or numbers.'; msg.className = 'err'; return; }
+  msg.textContent = 'Sending…'; msg.className = '';
+  rpc('give_supercar', { p_name: name }).then(r => {
+    if (r === 'ok') { msg.textContent = 'Done: ' + name + ' now has the super car.'; msg.className = ''; $('giveName').value = ''; }
+    else if (r === 'notfound') { msg.textContent = 'Nobody online has that name.'; msg.className = 'err'; }
+    else { msg.textContent = 'Only the admin can do that.'; msg.className = 'err'; }
+  }).catch(e => { msg.textContent = 'Failed: ' + e.message; msg.className = 'err'; });
+}
+function buildAdminUI() {
+  if ($('adminBtn')) return;
+  const hud = $('hud');
+  const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'adminBtn'; btn.textContent = 'Admin'; btn.tabIndex = -1;
+  const panel = document.createElement('form'); panel.id = 'adminPanel'; panel.setAttribute('autocomplete', 'off');
+  const label = document.createElement('label'); label.setAttribute('for', 'giveName'); label.textContent = 'Give super car to:';
+  const input = document.createElement('input'); input.id = 'giveName'; input.type = 'text'; input.maxLength = 12; input.placeholder = 'Player name';
+  input.setAttribute('autocapitalize', 'off'); input.setAttribute('autocorrect', 'off'); input.setAttribute('spellcheck', 'false');
+  const go = document.createElement('button'); go.type = 'submit'; go.textContent = 'Give super car';
+  const msg = document.createElement('div'); msg.id = 'giveMsg'; msg.setAttribute('role', 'status');
+  panel.appendChild(label); panel.appendChild(input); panel.appendChild(go); panel.appendChild(msg);
+  hud.appendChild(btn); hud.appendChild(panel);
+  btn.addEventListener('click', () => {
+    const open = panel.style.display === 'block';
+    panel.style.display = open ? 'none' : 'block';
+    if (open) btn.blur(); else setTimeout(() => input.focus(), 30);
+  });
+  input.addEventListener('input', () => { input.value = input.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 12); });
+  panel.addEventListener('submit', e => { e.preventDefault(); giveCar(input.value.trim()); input.blur(); });
+}
+function updateAdminUI() {
+  const on = perks.admin && inWorld;
+  if (on) buildAdminUI();
+  const b = $('adminBtn'), p = $('adminPanel');
+  if (b) b.style.display = on ? 'block' : 'none';
+  if (p && !on) p.style.display = 'none';
+}
+
 // ---------- small on-screen helpers ----------
 function showChip() { let c = $('online'); if (!c) { c = document.createElement('div'); c.id = 'online'; $('hud').appendChild(c); } c.style.display = 'block'; updateChip(); }
 function hideChip() { const c = $('online'); if (c) c.style.display = 'none'; }
@@ -242,7 +324,7 @@ function submitName() {
   const input = $('nameInput'), go = $('nameGo'), name = input.value.trim();
   if (!NAME_RE.test(name)) { setMsg('Names need 3 to 12 letters or numbers.', true); return; }
   go.disabled = true; setMsg('Checking name…', false);
-  claim(name).then(() => {
+  claim(name).then(() => refreshPerks().catch(() => {})).then(() => {
     go.disabled = false; setMsg('', false);
     try { localStorage.setItem('oro_name', name); } catch (e) {}
     A.toPick();
@@ -264,6 +346,9 @@ function initUI() {
   $('nameBack').addEventListener('click', () => { if (A) A.toModes(); });
 }
 
-window.ORO = { attach: h => { A = h; }, ready: () => !!A, openNameScreen, enter, leave, tick, drawMap };
+window.ORO = {
+  attach: h => { A = h; }, ready: () => !!A, openNameScreen, enter, leave, tick, drawMap,
+  perks: () => perks, onPerks: f => { perksCb = f; }
+};
 initUI();
 })();

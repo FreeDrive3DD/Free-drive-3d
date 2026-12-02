@@ -651,7 +651,7 @@ function updateHeist(dt) {
   }
 }
   // ---------- the three new cars ----------
-function buildMuscle(c = 0x2a6fd8) { // muscle car: racing stripes, hood scoop and a chrome supercharger
+  function buildMuscle(c = 0x2a6fd8) { // muscle car: racing stripes, hood scoop and a chrome supercharger
   const g = new THREE.Group(), glass = 0x14202b, dark = 0x101010, chrome = 0xe2e2e2, stripe = 0xf4f4f4, tails = [];
   const chromeMat = new THREE.MeshPhongMaterial({ color: chrome, shininess: 120, specular: 0xffffff });
   part(g, 2.0, 0.6, 4.7, c, 0, 0.7, 0);                          // body
@@ -738,6 +738,45 @@ const CARS = [
   { build: buildClassic, max: 250 }, { build: buildSport, max: 250 }, { build: buildHyper, max: 400 },
   { build: buildMuscle, max: 250 }, { build: buildProto, max: 300 }, { build: buildNeon, max: 350 }
 ];
+
+// ---------- the secret 1000 mph hypercar (only the admin, and players the admin gives it to) ----------
+function buildSuper(c = 0xf4f4f4) { // jet-style body, twin afterburners and glowing trim
+  const g = new THREE.Group(), glass = 0x0a1118, dark = 0x0b0b0e, hot = 0xff7a1a, ice = 0x7fe9ff, tails = [];
+  part(g, 2.0, 0.32, 5.2, c, 0, 0.5, 0);                          // long low tub
+  part(g, 1.7, 0.1, 2.2, c, 0, 0.62, 2.7, 0.1);                   // needle nose
+  part(g, 0.8, 0.08, 1.0, c, 0, 0.6, 3.9, 0.14);                  // nose tip
+  part(g, 1.5, 0.3, 2.3, c, 0, 0.84, -0.2);                       // cabin
+  glassPart(g, 1.2, 0.26, 1.7, glass, 0, 0.98, -0.1);             // canopy
+  glassPart(g, 1.25, 0.5, 0.05, glass, 0, 0.92, 0.95, -1.15);     // raked screen
+  part(g, 1.1, 0.04, 1.4, c, 0, 1.14, -0.25);                     // roof
+  part(g, 1.8, 0.2, 2.2, c, 0, 0.74, -2.0, -0.1);                 // tail section
+  part(g, 0.08, 0.7, 2.4, c, 0, 1.3, -2.0, -0.12);                // dorsal fin
+  part(g, 2.1, 0.05, 0.5, dark, 0, 0.3, 3.0);                     // front splitter
+  part(g, 1.5, 0.04, 0.05, ice, 0, 0.66, 2.5, 0, ice);            // front light bar
+  tails.push(part(g, 0.5, 0.06, 0.05, 0xff2040, 0, 0.72, -3.12, 0, 0x660011));
+  const steel = new THREE.MeshPhongMaterial({ color: 0x2a2a2e, shininess: 100, specular: 0x777777 });
+  const fire = new THREE.MeshBasicMaterial({ color: 0xffa040 });
+  const flame = new THREE.MeshBasicMaterial({ color: 0xff6a10, transparent: true, opacity: 0.55, depthWrite: false });
+  [-1, 1].forEach(s => {
+    part(g, 0.08, 0.8, 1.1, c, s * 0.95, 1.2, -2.6, -0.1, 0, 0, s * 0.18);   // twin tail fins, tilted outwards
+    part(g, 0.5, 0.06, 1.8, c, s * 1.15, 0.58, -1.5);                         // stub wings
+    part(g, 0.05, 0.05, 1.8, hot, s * 1.4, 0.58, -1.5, 0, hot);               // glowing wing edge
+    part(g, 0.04, 0.05, 3.8, ice, s * 1.02, 0.5, 0.3, 0, ice);                // glowing side strip
+    part(g, 0.06, 0.22, 0.9, dark, s * 1.02, 0.62, -0.9);                     // side intakes
+    part(g, 0.5, 0.04, 0.3, dark, s * 1.0, 0.42, 2.6);                        // front canards
+    part(g, 0.4, 0.05, 0.05, 0xffffff, s * 0.4, 0.62, 3.6, 0.1, 0xffffff);    // headlights
+    part(g, 0.36, 0.14, 1.1, c, s * 1.03, 0.72, 1.7); part(g, 0.38, 0.16, 1.2, c, s * 1.03, 0.74, -1.7); // wheel arches
+    const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 0.7, 14), steel);   // afterburner nozzle
+    noz.rotation.x = Math.PI / 2; noz.position.set(s * 0.62, 0.64, -3.3); g.add(noz);
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 14), fire);  // glowing core
+    core.rotation.x = Math.PI / 2; core.position.set(s * 0.62, 0.64, -3.66); g.add(core);
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.27, 1.8, 12), flame);              // flame
+    fl.rotation.x = -Math.PI / 2; fl.position.set(s * 0.62, 0.64, -4.55); g.add(fl);
+  });
+  return { group: g, tails, wheels: addWheels(g, 0.36, 0.34, 1.0, 1.7, -1.7, true, 0xffa040), hood: [0.98, 0.15], wingY: 1.0, roof: 1.2 };
+}
+const ALL = CARS.concat([{ build: buildSuper, max: 1000, secret: true }]); // ALL[6] is the secret car
+const hasSuper = () => !!(window.ORO && ORO.perks().super);
 
 // ---------- HUD helpers ----------
 const el = { timer: $('timer'), sub: $('sub'), track: $('raceTrack'), tag: $('vanTag'), big: $('bigText'), biome: $('biome'), hint: $('hint'), speed: $('speed'), fill: $('fill'), limit: $('limit'), vig: $('vignette'), flash: $('flash'), bar: $('raceBar'), back: $('backBtn') };
@@ -875,22 +914,23 @@ function toModes() { // the Back button, and the Esc key
   el.big.textContent = ''; el.tag.style.display = 'none'; el.timer.classList.remove('urgent');
   if (window.ORO) ORO.leave(); // frees your name and removes the other players' cars
 }
-function toPick() { phase = 'select'; show('pick'); }
+function toPick() { applyPerks(); phase = 'select'; show('pick'); }
 function chooseMode(m) {
   pendingMode = m;
   if (m === 'free' && window.ORO && ORO.ready()) { phase = 'name'; show('name'); ORO.openNameScreen(); } // free roam: choose a name first
   else toPick();
 }
-function pickCar(i) { carIdx = i; launch(); }
+function pickCar(i) { if (!ALL[i] || (ALL[i].secret && !hasSuper())) return; carIdx = i; launch(); }
 function launch() {
   MODE = pendingMode; const free = MODE === 'free';
-  WLV = free ? WL : -1e4; MAXMPH = free ? CARS[carIdx].max : 250; MAX = MAXMPH / MPH;
+  if (ALL[carIdx].secret && !hasSuper()) carIdx = 0; // the secret car is only for people who have it
+  WLV = free ? WL : -1e4; MAXMPH = free ? ALL[carIdx].max : 250; MAX = MAXMPH / MPH;
   HW = { free: 6.4, race: 8.4, heist: 15.8 }[MODE]; RP = free ? 12 : 18;
   road.material.map = roadTex[MODE]; road.material.needsUpdate = true;
   water.visible = free; raceProps.visible = MODE === 'race'; gantries.forEach(g => { g.visible = MODE === 'heist'; });
   applyTheme(THEMES[MODE]);
   if (model) { body.remove(model.group); disposeGroup(model.group); }
-  model = CARS[carIdx].build(paint); body.add(model.group); wheels = model.wheels; hood = model.hood; tails = model.tails;
+  model = ALL[carIdx].build(paint); body.add(model.group); wheels = model.wheels; hood = model.hood; tails = model.tails;
   wings.forEach(w => { w.position.y = model.wingY; }); bar.position.y = model.roof + 0.07; bar.visible = MODE === 'heist';
   car3d.visible = true;
   if (free) car.z = 0;
@@ -920,9 +960,13 @@ function launch() {
 // ---------- input ----------
 addEventListener('keydown', e => {
   if (phase === 'title') { phase = 'modes'; show('modes'); e.preventDefault(); return; }
-  if (phase === 'name') { if (e.key === 'Escape') toModes(); return; } // typing a name: the game ignores every other key
+  if (phase === 'name') { // typing a name or the admin password: the game ignores every other key
+    if (e.key === 'Escape') { const pw = $('pw'); if (pw && !pw.classList.contains('hidden')) $('pwCancel').click(); else toModes(); }
+    return;
+  }
   if (phase === 'modes') { const i = '123'.indexOf(e.key); if (i >= 0 && e.key.length === 1) chooseMode(MODES[i]); return; }
-  if (phase === 'select') { const i = '123456'.indexOf(e.key); if (i >= 0 && e.key.length === 1) pickCar(i); else if (e.key === 'Escape' || e.key === 'Backspace') toModes(); return; }
+  if (phase === 'select') { const i = '1234567'.indexOf(e.key); if (i >= 0 && e.key.length === 1) pickCar(i); else if (e.key === 'Escape' || e.key === 'Backspace') toModes(); return; }
+  if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Escape') e.target.blur(); return; } // typing in the admin box: no driving
   if (e.code === 'Escape') { toModes(); return; }
   if (!$('result').classList.contains('hidden')) return; // result buttons use Enter and Space
   keys[e.code] = true;
@@ -932,6 +976,7 @@ addEventListener('keydown', e => {
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('focusin', e => { if (e.target && e.target.tagName === 'INPUT') for (const k in keys) keys[k] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); sizeMap(); });
 document.querySelectorAll('#modes .mode').forEach(c => c.querySelector('button').addEventListener('click', () => chooseMode(c.dataset.mode)));
@@ -941,16 +986,21 @@ $('again').addEventListener('click', launch);
 $('changeMode').addEventListener('click', toModes);
 $('start').addEventListener('click', () => { if (phase === 'title') { phase = 'modes'; show('modes'); } });
 
-// ---------- car selection: the six rotating previews and the colour picker ----------
+// ---------- car selection: the rotating previews and the colour picker ----------
 const PW = 440, PH = 280, carRow = $('carRow'), cards = [];
-CARS.forEach((c, i) => {
-  const card = document.createElement('div'); card.className = 'card car';
+ALL.forEach((c, i) => {
+  const card = document.createElement('div'); card.className = 'card car' + (c.secret ? ' secret' : '');
   const cvs = document.createElement('canvas'); cvs.width = PW; cvs.height = PH;
   cvs.setAttribute('role', 'img'); cvs.setAttribute('aria-label', 'Car option ' + (i + 1));
   const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Pick'; btn.setAttribute('aria-label', 'Pick car ' + (i + 1));
   btn.addEventListener('click', () => pickCar(i));
-  card.append(cvs, btn); carRow.appendChild(card); cards.push({ ctx: cvs.getContext('2d') });
+  if (c.secret) card.style.display = 'none'; // hidden until you have it
+  card.append(cvs, btn); carRow.appendChild(card); cards.push({ ctx: cvs.getContext('2d'), el: card, on: !c.secret });
 });
+function applyPerks() { // shows the secret car's card only to people who have it
+  const ok = hasSuper();
+  ALL.forEach((c, i) => { if (c.secret && cards[i]) { cards[i].on = ok; cards[i].el.style.display = ok ? '' : 'none'; } });
+}
 const pr = new THREE.WebGLRenderer({ antialias: true, alpha: true }); pr.setSize(PW, PH); pr.setClearColor(0x000000, 0);
 const pScene = new THREE.Scene(), pCam = new THREE.PerspectiveCamera(30, PW / PH, 0.5, 50);
 pCam.position.set(5.0, 2.5, 7.4); pCam.lookAt(0, 0.65, 0);
@@ -961,10 +1011,11 @@ pGround.position.y = 0.01; pScene.add(pGround);
 let pModels = [];
 function rebuildPreviews() { // rebuilds the preview cars in the chosen colour
   pModels.forEach(m => { pScene.remove(m.group); disposeGroup(m.group); });
-  pModels = CARS.map(c => { const m = c.build(paint); m.group.visible = false; pScene.add(m.group); return m; });
+  pModels = ALL.map(c => { const m = c.build(paint); m.group.visible = false; pScene.add(m.group); return m; });
 }
 function renderPreviews(t) {
   cards.forEach((c, i) => {
+    if (!c.on) return;
     pModels.forEach((m, j) => { m.group.visible = j === i; }); pModels[i].group.rotation.y = t * 0.6 + 0.6;
     pr.render(pScene, pCam); c.ctx.clearRect(0, 0, PW, PH); c.ctx.drawImage(pr.domElement, 0, 0);
   });
@@ -1014,6 +1065,7 @@ function update(dt) {
   const endBrake = state === 'end'; // after the finish line (or a win) the car slows down on its own
   const gliding = car.air && wingsOut && wingG > 0.5; // wings are out and you are in the air: W glides, S dives
   const lat0 = (car.x - roadX(car.z)) / roadLen(car.z), offRoad = Math.abs(lat0) > HW + 0.5;
+  const superCar = MAXMPH > 500; // the 1000 mph car accelerates harder and can still turn at full speed
 
   // steering and drift state
   const fx = Math.sin(car.yaw), fz = Math.cos(car.yaw);
@@ -1023,7 +1075,7 @@ function update(dt) {
   const wantDrift = hb && Math.abs(car.steer) > 0.25 && sp0 > 12 && vf > 6 && !car.air && !car.wet;
   car.drift += ((wantDrift ? 1 : 0) - car.drift) * Math.min(1, (wantDrift ? 8 : 4) * dt);
   const dr = car.drift, steerBite = clamp(Math.abs(vf) / 8, 0, 1) * Math.sign(vf), authority = car.air ? (gliding ? 1 : 0.25) : 1;
-  let yawRate = car.steer * ((1.8 / (1 + sp0 * 0.04)) * (1 - dr) + (1.7 / (1 + sp0 * 0.006)) * dr);
+  let yawRate = car.steer * (Math.max(1.8 / (1 + sp0 * 0.04), superCar ? 0.22 : 0) * (1 - dr) + (1.7 / (1 + sp0 * 0.006)) * dr);
   if (dr > 0.01 && car.steer * vl < 0) yawRate *= 1 - dr * sm(0.5, 0.95, Math.atan2(Math.abs(vl), Math.max(vf, 1)));
   if (gliding) yawRate = car.steer * 1.1 / (1 + sp0 * 0.006); // wings turn much better than a car in the air
   car.yaw += yawRate * steerBite * authority * dt;
@@ -1032,8 +1084,8 @@ function update(dt) {
 
   // engine, brakes, grip
   if (!car.air) {
-    const eng = car.wet ? 0.85 : 1, sp = Math.hypot(vf, vl);
-    if (gas && vf >= -0.5) vf += (8 + 34 * (1 - Math.pow(sp / MAX, 3))) * eng * dt;
+    const eng = car.wet ? 0.85 : 1, sp = Math.hypot(vf, vl), boost = superCar ? 2 : 1;
+    if (gas && vf >= -0.5) vf += (8 + 34 * (1 - Math.pow(sp / MAX, 3))) * eng * boost * dt;
     if (brake) vf -= (vf > 1 ? 45 : 14) * dt;
     if (endBrake) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 38 * dt);
     if (hb) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 30 * (1 - dr) * dt);
@@ -1113,8 +1165,8 @@ function update(dt) {
   // the other online players (free roam only)
   if (window.ORO && free && playing) ORO.tick(dt);
 
-  // keep the world around the car
-  if (Math.hypot(car.x - lastCx, car.z - lastCz) > 45) rebuild(car.x, car.z);
+  // keep the world around the car (rebuilds less often at very high speed, so the 1000 mph car stays smooth)
+  if (Math.hypot(car.x - lastCx, car.z - lastCz) > Math.min(120, 45 + Math.hypot(car.vx, car.vz) * 0.2)) rebuild(car.x, car.z);
   if (MODE === 'heist') gantries.forEach((g, i) => { const z = (Math.floor(car.z / 600) + i) * 600 + 350; g.position.set(roadX(z), roadH(z) + 0.12, z); g.rotation.y = roadYaw(z); });
   water.position.set(Math.round(car.x / 40) * 40, WL, Math.round(car.z / 40) * 40); wtex.offset.set(time * 0.012, time * 0.007);
 
@@ -1184,7 +1236,10 @@ renderer.setAnimationLoop(() => {
 });
 
 // ---------- connect the online code (online.js) to the game ----------
-if (window.ORO) ORO.attach({ getCar: () => car, CARS, PALETTE, scene, camera, dispose: disposeGroup, toPick, toModes });
+if (window.ORO) {
+  ORO.attach({ getCar: () => car, CARS: ALL, PALETTE, scene, camera, dispose: disposeGroup, toPick, toModes });
+  if (ORO.onPerks) ORO.onPerks(applyPerks); // when you get the secret car, its card appears
+}
 
 // ---------- boot: build the free-roam world behind the menus ----------
 applyTheme(THEMES.free);
@@ -1194,4 +1249,3 @@ sizeMap();
 setPaint(0); // starts on red; click a colour on the car screen to change it
 window.focus();
 })();
-

@@ -136,3 +136,23 @@ button.sw.on { border-color: #fff; outline: 3px solid var(--accent); outline-off
   padding: 10px 16px; border-radius: 10px; font-size: 14px; text-align: center; color: #fff;
   background: rgba(120, 20, 20, 0.88); text-shadow: none;
 }
+
+/* admin password pop-up, admin panel and the secret car card */
+#pw { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(4, 12, 9, 0.72); backdrop-filter: blur(4px); }
+#pwForm { width: 100%; max-width: 380px; padding: 26px 30px; text-align: center; border-radius: 20px; border: 2px solid rgba(255, 255, 255, 0.18); background: var(--glass); backdrop-filter: blur(8px); }
+#pwForm h3 { margin: 0 0 6px; font-size: 26px; }
+#pwForm p { margin: 4px 0 14px; font-size: 15px; opacity: 0.9; }
+#pwForm .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+#pwInput, #giveName {
+  font: inherit; font-size: 18px; text-align: center; width: 100%; padding: 10px 14px; border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.12); color: var(--ink); outline: none;
+}
+#pwInput:focus, #giveName:focus { border-color: var(--accent); }
+#pwMsg, #giveMsg { min-height: 1.3em; margin: 10px 0 0; font-size: 14px; color: var(--accent); }
+#pwMsg.err, #giveMsg.err { color: var(--danger); }
+.card.car.secret { border-color: #ffd34d; box-shadow: 0 0 22px rgba(255, 211, 77, 0.35); }
+#adminBtn, #adminPanel { position: absolute; left: 24px; pointer-events: auto; text-shadow: none; }
+#adminBtn { top: 104px; display: none; padding: 6px 14px; font-size: 14px; background: rgba(120, 90, 0, 0.88); color: #fff; }
+#adminPanel { top: 146px; display: none; width: min(86vw, 290px); padding: 14px; border-radius: 14px; background: var(--glass); backdrop-filter: blur(8px); }
+#adminPanel label { display: block; margin-bottom: 8px; font-size: 14px; }
+#adminPanel button { width: 100%; margin-top: 10px; padding: 8px 12px; font-size: 16px; }

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open Road</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game"></div>
+  <div id="vignette"></div>
+  <div id="flash"></div>
+
+  <div id="hud" class="hidden">
+    <div id="topbar">
+      <div id="timer"></div>
+      <div id="sub"></div>
+    </div>
+    <div id="raceBar"><div id="raceTrack"></div></div>
+    <div id="biome"></div>
+    <div id="vanTag">VAN</div>
+    <div id="bigText"></div>
+    <div id="hint"></div>
+    <button type="button" id="backBtn" tabindex="-1">Back</button>
+    <button type="button" id="trafficBtn" tabindex="-1">Traffic: On</button>
+    <div id="speedo">
+      <div id="speed">0</div>
+      <div id="unit">mph</div>
+      <div id="bar"><div id="fill"></div></div>
+      <div id="limit">Limit 250 mph</div>
+    </div>
+    <canvas id="map"></canvas>
+  </div>
+
+  <section class="screen" id="start">
+    <h1>Open Road</h1>
+    <p>Drive anywhere, race a mile, chase down a getaway van, or floor it down an endless motorway, and enjoy!</p>
+    <p class="keys">W / Up accelerate &nbsp; S / Down brake &nbsp; A D / Left Right steer &nbsp; Space handbrake</p>
+    <p class="go">Press any key or click to start</p>
+  </section>
+
+  <section class="screen hidden" id="modes">
+    <h2>Choose a mode</h2>
+    <div class="row">
+      <article class="card mode" data-mode="free">
+        <div class="art art-free"></div>
+        <h3>Free roam</h3>
+        <p>Hills, snow and lakes with no rules.</p>
+        <button type="button">Play</button>
+      </article>
+      <article class="card mode" data-mode="race">
+        <div class="art art-race"></div>
+        <h3>Race</h3>
+        <p>One straight mile and three rivals. First to the line wins. Everyone is capped at 250 mph.</p>
+        <button type="button">Play</button>
+      </article>
+      <article class="card mode" data-mode="heist">
+        <div class="art art-heist"></div>
+        <h3>Heist</h3>
+        <p>Chase a black van down a busy motorway. Hit it within 3 minutes. Capped at 250 mph.</p>
+        <button type="button">Play</button>
+      </article>
+      <article class="card mode" data-mode="motorway">
+        <div class="art art-motorway"></div>
+        <h3>Motorway</h3>
+        <p>A dead-straight road with no limit. Switch the traffic on or off. Every car keeps its full top speed.</p>
+        <button type="button">Play</button>
+      </article>
+    </div>
+  </section>
+
+  <section class="screen hidden" id="name">
+    <h2>Choose your name</h2>
+    <p id="nameNote">Letters and numbers only, 3 to 12 characters. Everyone online will see it.</p>
+    <form id="nameForm" autocomplete="off">
+      <input id="nameInput" type="text" maxlength="12" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Your name" aria-label="Your name">
+      <button type="submit" id="nameGo">Continue</button>
+    </form>
+    <p id="nameMsg" role="status" aria-live="polite"></p>
+    <div class="actions">
+      <button type="button" class="ghost" id="nameSkip">Play offline</button>
+      <button type="button" class="ghost" id="nameBack">Back</button>
+    </div>
+  </section>
+
+  <section class="screen hidden" id="pick">
+    <h2>Choose your car</h2>
+    <div class="swatches" id="swatches" role="group" aria-label="Car colour"></div>
+    <div class="row" id="carRow"></div>
+    <button type="button" class="ghost hidden" id="trafficPick">Traffic: On</button>
+    <button type="button" class="ghost" id="backToModes">Back</button>
+  </section>
+
+  <section class="screen hidden" id="result">
+    <div class="panel">
+      <h2 id="resTitle"></h2>
+      <p id="resText"></p>
+      <ol id="resList"></ol>
+      <div class="actions">
+        <button type="button" id="again">Play again</button>
+        <button type="button" class="ghost" id="changeMode">Change mode</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="pw" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+    <form id="pwForm" autocomplete="off">
+      <h3 id="pwTitle">Admin password</h3>
+      <p>This name is reserved. Type the password to use it.</p>
+      <input id="pwInput" type="password" maxlength="64" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Password">
+      <div class="actions">
+        <button type="submit">Continue</button>
+        <button type="button" class="ghost" id="pwCancel">Cancel</button>
+      </div>
+      <div id="pwMsg" role="status"></div>
+    </form>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="online.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
